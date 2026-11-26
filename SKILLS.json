@@ -8,7 +8,8 @@
     "performance-optimization": 2,
     "rag-agents": 3,
     "retrieval-strategies": 13,
-    "vector-databases": 4
+    "vector-databases": 4,
+    "ui-skills" : 15
   },
   "skills": [
     {
@@ -591,6 +592,159 @@
       "last_updated": "",
       "description": "Use this parent skill when the main RAG problem is choosing, configuring, or operating the vector storage layer.",
       "path": "skills/vector-databases/SKILL.md"
-    }
+    },
+    
+  {
+    "id": "accessible-components",
+    "title": "Accessible Components",
+    "category": "ui",
+    "tags": ["accessibility", "a11y", "components", "aria", "keyboard-navigation"],
+    "author": "",
+    "last_updated": "",
+    "description": "Use this skill when designing and implementing accessible UI components, including keyboard navigation, screen reader support, ARIA attributes, and inclusive interaction patterns.",
+    "path": "skills/accessible-components/SKILL.md"
+  },
+  {
+    "id": "auth-screens",
+    "title": "Authentication Screens",
+    "category": "ui",
+    "tags": ["authentication", "login", "signup", "password-reset", "oauth"],
+    "author": "",
+    "last_updated": "",
+    "description": "Use this skill when designing authentication interfaces, including login, registration, password recovery, multi-factor authentication, and OAuth flows.",
+    "path": "skills/auth-screens/SKILL.md"
+  },
+  {
+    "id": "billing-and-pricing",
+    "title": "Billing and Pricing",
+    "category": "ui",
+    "tags": ["billing", "pricing", "subscriptions", "payments", "plans"],
+    "author": "",
+    "last_updated": "",
+    "description": "Use this skill when designing billing and pricing interfaces, including subscription plans, pricing tables, payment methods, invoices, and usage-based billing.",
+    "path": "skills/billing-and-pricing/SKILL.md"
+  },
+  {
+    "id": "component-architecture",
+    "title": "Component Architecture",
+    "category": "ui",
+    "tags": ["components", "architecture", "design-patterns", "reusability", "frontend"],
+    "author": "",
+    "last_updated": "",
+    "description": "Use this skill when structuring reusable UI components, defining component boundaries, managing composition patterns, and establishing scalable frontend architecture.",
+    "path": "skills/component-architecture/SKILL.md"
+  },
+  {
+    "id": "dashboard-layout",
+    "title": "Dashboard Layout",
+    "category": "ui",
+    "tags": ["dashboard", "layout", "analytics", "widgets", "admin-panel"],
+    "author": "",
+    "last_updated": "",
+    "description": "Use this skill when designing dashboard interfaces, including grid systems, widget arrangements, KPI cards, data visualization layouts, and administrative workspaces.",
+    "path": "skills/dashboard-layout/SKILL.md"
+  },
+  {
+    "id": "data-tables",
+    "title": "Data Tables",
+    "category": "ui",
+    "tags": ["data-tables", "tables", "sorting", "filtering", "pagination"],
+    "author": "",
+    "last_updated": "",
+    "description": "Use this skill when designing interactive data tables, including sorting, filtering, pagination, row selection, bulk actions, and data presentation.",
+    "path": "skills/data-tables/SKILL.md"
+  },
+  {
+    "id": "design-tokens-theming",
+    "title": "Design Tokens and Theming",
+    "category": "ui",
+    "tags": ["design-tokens", "theming", "colors", "typography", "dark-mode"],
+    "author": "",
+    "last_updated": "",
+    "description": "Use this skill when defining design tokens and theme systems, including color palettes, typography scales, spacing, semantic variables, and light and dark modes.",
+    "path": "skills/design-tokens-theming/SKILL.md"
+  },
+  {
+    "id": "empty-and-loading-states",
+    "title": "Empty and Loading States",
+    "category": "ui",
+    "tags": ["empty-states", "loading", "skeleton", "progress-indicators", "feedback"],
+    "author": "",
+    "last_updated": "",
+    "description": "Use this skill when designing empty, loading, and transitional UI states, including skeleton screens, progress indicators, placeholders, and contextual guidance.",
+    "path": "skills/empty-and-loading-states/SKILL.md"
+  },
+  {
+    "id": "forms-and-validation",
+    "title": "Forms and Validation",
+    "category": "ui",
+    "tags": ["forms", "validation", "input-fields", "error-handling", "user-input"],
+    "author": "",
+    "last_updated": "",
+    "description": "Use this skill when designing forms and input experiences, including field organization, validation rules, error messages, input masks, and submission workflows.",
+    "path": "skills/forms-and-validation/SKILL.md"
+  },
+  {
+    "id": "modals-and-dialogs",
+    "title": "Modals and Dialogs",
+    "category": "ui",
+    "tags": ["modals", "dialogs", "overlays", "confirmation", "focus-management"],
+    "author": "",
+    "last_updated": "",
+    "description": "Use this skill when designing modal windows and dialog interfaces, including confirmation dialogs, contextual overlays, focus management, and dismissal behaviors.",
+    "path": "skills/modals-and-dialogs/SKILL.md"
+  },
+  {
+    "id": "navigation-patterns",
+    "title": "Navigation Patterns",
+    "category": "ui",
+    "tags": ["navigation", "sidebar", "navbar", "breadcrumbs", "routing"],
+    "author": "",
+    "last_updated": "",
+    "description": "Use this skill when designing application navigation systems, including sidebars, navigation bars, breadcrumbs, tabs, menus, and hierarchical navigation structures.",
+    "path": "skills/navigation-patterns/SKILL.md"
+  },
+  {
+    "id": "notifications-and-toasts",
+    "title": "Notifications and Toasts",
+    "category": "ui",
+    "tags": ["notifications", "toasts", "alerts", "feedback", "status-messages"],
+    "author": "",
+    "last_updated": "",
+    "description": "Use this skill when designing notification and feedback systems, including toast messages, alerts, banners, status indicators, and notification interactions.",
+    "path": "skills/notifications-and-toasts/SKILL.md"
+  },
+  {
+    "id": "onboarding-flows",
+    "title": "Onboarding Flows",
+    "category": "ui",
+    "tags": ["onboarding", "user-journey", "first-time-experience", "product-tour", "activation"],
+    "author": "",
+    "last_updated": "",
+    "description": "Use this skill when designing user onboarding experiences, including welcome screens, guided tours, setup wizards, progressive disclosure, and activation flows.",
+    "path": "skills/onboarding-flows/SKILL.md"
+  },
+  {
+    "id": "responsive-layout",
+    "title": "Responsive Layout",
+    "category": "ui",
+    "tags": ["responsive-design", "mobile-first", "breakpoints", "flexbox", "grid"],
+    "author": "",
+    "last_updated": "",
+    "description": "Use this skill when building responsive interfaces that adapt across mobile, tablet, and desktop screens using breakpoints, flexible layouts, and adaptive components.",
+    "path": "skills/responsive-layout/SKILL.md"
+  },
+  {
+    "id": "settings-pages",
+    "title": "Settings Pages",
+    "category": "ui",
+    "tags": ["settings", "preferences", "configuration", "account-management", "user-profile"],
+    "author": "",
+    "last_updated": "",
+    "description": "Use this skill when designing application settings interfaces, including account preferences, profile management, security settings, configurations, and user controls.",
+    "path": "skills/settings-pages/SKILL.md"
+  }
+]
+
   ]
 }
