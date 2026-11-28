@@ -1,0 +1,1 @@
+"""Scaffolder engine modules for standalone RAG project generation."""

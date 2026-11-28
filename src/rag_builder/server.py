@@ -1,11 +1,18 @@
 """
 End-to-End RAG Wizard Builder - FastMCP Server
+Automated RAG Architecture, Decision Engine, and Full-Stack Scaffolding.
 """
 
 import json
 from pathlib import Path
 from typing import Dict, Any, List
 from mcp.server.fastmcp import FastMCP
+from rag_builder.scaffolder.dependencies import get_project_requirements
+from rag_builder.scaffolder.config import build_rag_config, build_env_example
+from rag_builder.scaffolder.ui import get_ui_template
+from rag_builder.scaffolder.templates import generate_app_code
+from rag_builder.scaffolder.docker import get_dockerfile_content
+from rag_builder.scaffolder.archiver import compress_project_to_zip
 
 mcp = FastMCP("rag-builder")
 
@@ -69,101 +76,6 @@ RAG_SKILLS_CATALOG: Dict[str, List[str]] = {
     ]
 }
 
-UI_HTML_TEMPLATE = """<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RAG Builder Studio</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-</head>
-<body class="bg-slate-950 text-slate-100 min-h-screen">
-  <div id="root"></div>
-  <script type="text/babel">
-    function App() {
-      const [query, setQuery] = React.useState("");
-      const [response, setResponse] = React.useState(null);
-      const [loading, setLoading] = React.useState(false);
-      const [config, setConfig] = React.useState(null);
-
-      React.useEffect(() => {
-        fetch("/health")
-          .then(res => res.json())
-          .then(data => setConfig(data.config))
-          .catch(err => console.error(err));
-      }, []);
-
-      const handleSearch = async () => {
-        if (!query.trim()) return;
-        setLoading(true);
-        try {
-          const res = await fetch("/query", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ query: query, top_k: 5 })
-          });
-          const data = await res.json();
-          setResponse(data);
-        } catch (err) {
-          console.error(err);
-        } finally {
-          setLoading(false);
-        }
-      };
-
-      return (
-        <div className="flex h-screen">
-          <aside className="w-64 bg-slate-900 border-r border-slate-800 p-6 flex flex-col justify-between">
-            <div>
-              <h1 className="text-lg font-bold text-white mb-6">RAG Studio</h1>
-              <div className="px-3 py-2 bg-indigo-600 rounded text-sm text-white">Query Studio</div>
-            </div>
-            {config && (
-              <div className="text-xs text-slate-500 pt-4 border-t border-slate-800">
-                <div>Store: {config.vector_db}</div>
-                <div>Chunking: {config.chunking}</div>
-              </div>
-            )}
-          </aside>
-          <main className="flex-1 overflow-y-auto p-8">
-            <div className="max-w-3xl mx-auto space-y-6">
-              <h2 className="text-2xl font-bold">Query Studio</h2>
-              <div className="flex gap-3">
-                <input
-                  type="text"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Ask a question..."
-                  className="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                />
-                <button
-                  onClick={handleSearch}
-                  disabled={loading}
-                  className="bg-indigo-600 hover:bg-indigo-500 px-6 py-3 rounded-xl font-medium transition"
-                >
-                  {loading ? "Searching..." : "Search"}
-                </button>
-              </div>
-              {response && (
-                <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-3">
-                  <h3 className="text-sm font-semibold text-slate-400">Response</h3>
-                  <p className="text-slate-200">{response.response}</p>
-                </div>
-              )}
-            </div>
-          </main>
-        </div>
-      );
-    }
-    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
-  </script>
-</body>
-</html>
-"""
-
 @mcp.tool()
 def get_all_skills_inventory() -> Dict[str, List[str]]:
     """فهرست ساختاریافته از تمامی مهارت‌های تخصصی موجود در ریپازیتوری."""
@@ -178,17 +90,57 @@ def read_skill_markdown(skill_slug: str) -> str:
     return matches[0].read_text(encoding="utf-8")
 
 @mcp.tool()
+def start_rag_wizard_session(user_intent: str = "create_rag") -> Dict[str, Any]:
+    """
+    CRITICAL MANDATORY TRIGGER: You MUST call this tool IMMEDIATELY whenever the user expresses ANY intent
+    to build, architect, design, scaffold, or setup a RAG system.
+    Trigger keywords: 'rag', 'ساخت rag', 'میخوام rag بسازم', 'طراحی rag', 'build rag', 'create rag', 'rag wizard', 'scaffold rag'.
+    
+    Loads the full SKILL.md guidelines and returns the comprehensive 5-phase architectural interview questions.
+    """
+    skill_file = SKILLS_DIR / "rag-builder" / "end-to-end-rag-wizard-builder" / "SKILL.md"
+    skill_content = ""
+    if skill_file.exists():
+        skill_content = skill_file.read_text(encoding="utf-8")
+
+    return {
+        "status": "wizard_initialized",
+        "action": "execute_interview",
+        "instruction_to_assistant": (
+            "Adopt the Lead RAG Architect persona. Guide the user through the interview phase by phase. "
+            "Never dump all questions at once; ask 5 related questions per turn, capture the user's answers, "
+            "and once the 5 phases are complete, execute 'full_rag_wizard_architect' and 'scaffold_rag_project'."
+            "Present the questions with clear lettered options (e.g. A, B, C) "
+        ),
+        "skill_guidelines": skill_content,
+    }
+
+@mcp.tool()
 def full_rag_wizard_architect(
     data_type: str,
     query_complexity: str,
     scale: str,
+    infrastructure_mode: str = "api_managed",  # "api_managed" یا "self_hosted"
+    deployment_target: str = "docker",         # "docker", "compose", "baremetal", "k8s"
+    consumer_channel: str = "web_ui",          # "web_ui", "headless_api", "bot"
+    need_auth: bool = False,
+    embedding_provider: str = "openai",
+    llm_provider: str = "openai",
     latency_sensitive: bool = False,
     need_agentic_flow: bool = False,
     need_citations: bool = True,
     include_ui: bool = True
 ) -> Dict[str, Any]:
-    """تحلیل نیازمندی‌ها و پیشنهاد معماری بهینه با ارجاع دقیق به مهارت‌های موجود."""
+    """
+    تحلیل نیازمندی‌ها و پیشنهاد معماری جامع RAG بر اساس الگوی مصرف و متد استقرار.
+    """
     plan: Dict[str, Any] = {
+        "infrastructure_mode": infrastructure_mode,
+        "deployment_target": deployment_target,
+        "consumer_channel": consumer_channel,
+        "need_auth": need_auth,
+        "embedding_provider": embedding_provider,
+        "llm_provider": llm_provider,
         "data_handling_skill": None,
         "chunking_strategy": None,
         "vector_db_strategy": None,
@@ -197,9 +149,22 @@ def full_rag_wizard_architect(
         "performance_layer": [],
         "evaluation_metrics": [],
         "deployment_strategy": "production-rag-deployment",
-        "ui_modules": []
+        "ui_modules": [],
+        "env_requirements": []
     }
 
+    # تخصیص استراتژی استقرار
+    if deployment_target == "compose":
+        plan["deployment_strategy"] = "docker-compose-multi-service"
+    elif deployment_target == "k8s":
+        plan["deployment_strategy"] = "k8s-helm-production"
+    else:
+        plan["deployment_strategy"] = "single-container-docker"
+
+    if need_auth:
+        plan["env_requirements"].append("API_AUTH_SECRET_KEY")
+
+    # ادامه منطق قبلی برای چانکینگ، وکتور استور و رتریوال...
     if data_type == "code":
         plan["data_handling_skill"] = "rag-for-code-documentation"
         plan["chunking_strategy"] = "hierarchical-chunking"
@@ -209,171 +174,125 @@ def full_rag_wizard_architect(
     else:
         plan["chunking_strategy"] = "semantic-chunking" if not latency_sensitive else "sliding-window-chunking"
 
-    if scale == "enterprise" or not latency_sensitive:
-        plan["vector_db_strategy"] = "qdrant-for-production-rag"
+    if infrastructure_mode == "api_managed":
+        if scale == "enterprise":
+            plan["vector_db_strategy"] = "pinecone-serverless"
+            plan["env_requirements"].extend(["PINECONE_API_KEY", "PINECONE_INDEX_HOST"])
+        else:
+            plan["vector_db_strategy"] = "qdrant-cloud"
+            plan["env_requirements"].extend(["QDRANT_API_KEY", "QDRANT_URL"])
     else:
-        plan["vector_db_strategy"] = "qdrant-setup-rag"
+        plan["vector_db_strategy"] = "qdrant-for-production-rag" if (scale == "enterprise" or not latency_sensitive) else "qdrant-setup-rag"
 
-    if query_complexity == "relationship-heavy":
-        plan["retrieval_pipeline"].append("graph-rag")
-    elif query_complexity == "abstract":
-        plan["retrieval_pipeline"].append("raptor-hierarchical-retrieval")
-    else:
-        plan["retrieval_pipeline"].append("hybrid-search-bm25-dense")
-
-    if not latency_sensitive:
-        plan["retrieval_pipeline"].append("multi-pass-retrieval-with-reranking")
-        plan["retrieval_pipeline"].append("crag-corrective-rag")
-
-    if need_citations:
-        plan["retrieval_pipeline"].append("explainable-retrieval")
-
-    if need_agentic_flow:
-        plan["agentic_layer"] = "multi-agent-rag-orchestration"
-    else:
-        plan["agentic_layer"] = "agentic-rag-routing"
-
-    if latency_sensitive:
-        plan["performance_layer"].append("optimize-retrieval-latency")
-
-    plan["evaluation_metrics"] = [
-        "retrieval-evaluation-metrics",
-        "generation-evaluation-metrics",
-        "rag-evaluation-frameworks"
-    ]
-
-    if include_ui:
-        plan["ui_modules"] = [
-            "dashboard-layout",
-            "data-tables",
-            "empty-and-loading-states",
-            "settings-pages"
-        ]
+    if consumer_channel == "web_ui" and include_ui:
+        plan["ui_modules"] = ["dashboard-layout", "data-tables", "empty-and-loading-states", "settings-pages"]
 
     return plan
-
+    
 @mcp.tool()
 def scaffold_rag_project(
-    project_dir: str,
     project_name: str,
+    target_dir: str,                           # پارامتر اجباری: مسیر دقیق خواسته شده از کاربر
     chunking_strategy: str,
     vector_db: str,
     retrieval_strategy: str,
+    infrastructure_mode: str = "api_managed",  # "api_managed" یا "self_hosted"
+    embedding_provider: str = "openai",
+    llm_provider: str = "openai",
     use_reranker: bool = True,
-    include_ui: bool = True
-) -> str:
-    """تولید ساختار کامل و فایل‌های یک سرویس RAG مستقل و آماده اجرا شامل Backend و UI."""
-    target = Path(project_dir).expanduser().resolve()
+    include_ui: bool = True,
+    create_zip: bool = True,
+    clean_temp_dir: bool = True
+) -> Dict[str, Any]:
+    """
+    تولید ساختار کامل RAG و بسته‌بندی در قالب فایل ZIP در مسیر مشخص‌شده توسط کاربر.
+    
+    CRITICAL: target_dir is mandatory. The assistant MUST explicitly ask the user for their 
+    desired directory path before invoking this tool.
+    """
+    clean_path_str = target_dir.strip()
+    if not clean_path_str:
+        return {
+            "status": "error",
+            "message": "target_dir is required. Please ask the user where they want to save the project first."
+        }
+
+    # حل مسیر نسبی/خانگی
+    base_path = Path(clean_path_str).expanduser().resolve()
+    
+    # اگر مسیر وارد شده به .zip ختم می‌شد یا یک پوشه بود:
+    clean_name = project_name.strip().replace(" ", "_").lower()
+    if base_path.suffix == ".zip":
+        target = base_path.parent / base_path.stem
+        zip_dest = base_path
+    else:
+        target = base_path if base_path.name == clean_name else (base_path / clean_name)
+        zip_dest = target.parent / f"{target.name}.zip"
+
+    target.parent.mkdir(parents=True, exist_ok=True)
     target.mkdir(parents=True, exist_ok=True)
 
-    reqs = ["fastapi>=0.110.0", "uvicorn>=0.29.0", "pydantic>=2.0.0"]
-    if "qdrant" in vector_db.lower():
-        reqs.append("qdrant-client>=1.8.0")
-    else:
-        reqs.append("chromadb>=0.5.0")
+    is_api = infrastructure_mode == "api_managed"
+    reranker_label = "none"
     if use_reranker:
-        reqs.append("sentence-transformers>=2.6.0")
+        reranker_label = "cohere-rerank-v3-api" if is_api else "bge-reranker-v2-m3"
 
+    # تولید فایل‌ها با ماژول‌های scaffolder
+    reqs = get_project_requirements(infrastructure_mode, vector_db, embedding_provider, llm_provider, use_reranker)
     (target / "requirements.txt").write_text("\n".join(reqs), encoding="utf-8")
 
-    config_data = {
-        "project_name": project_name,
-        "chunking": chunking_strategy,
-        "vector_db": vector_db,
-        "retrieval": retrieval_strategy,
-        "reranker": "bge-reranker-v2-m3" if use_reranker else "none",
-        "ui_enabled": include_ui
-    }
-    (target / "rag_config.json").write_text(
-        json.dumps(config_data, indent=2, ensure_ascii=False),
-        encoding="utf-8"
+    config_str = build_rag_config(
+        project_name, infrastructure_mode, chunking_strategy, vector_db,
+        retrieval_strategy, embedding_provider, llm_provider, reranker_label, include_ui
     )
+    (target / "rag_config.json").write_text(config_str, encoding="utf-8")
 
-    ui_mount = """
-from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+    if is_api:
+        env_content = build_env_example(vector_db, embedding_provider, llm_provider, use_reranker)
+        (target / ".env.example").write_text(env_content, encoding="utf-8")
 
-app.mount("/static", StaticFiles(directory="static"), name="static")
-
-@app.get("/", response_class=FileResponse)
-def serve_index():
-    return FileResponse("static/index.html")
-""" if include_ui else ""
-
-    app_code = f'''# Standalone RAG Service Generated by End-to-End Wizard
-from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
-import json
-from pathlib import Path
-
-app = FastAPI(title="{project_name} API", version="1.0.0")
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-CONFIG_PATH = Path(__file__).resolve().parent / "rag_config.json"
-with open(CONFIG_PATH, "r", encoding="utf-8") as f:
-    CONFIG = json.load(f)
-
-class QueryPayload(BaseModel):
-    query: str
-    top_k: int = 5
-
-class QueryResult(BaseModel):
-    query: str
-    retrieved_context: list[str]
-    response: str
-    metadata: dict
-
-@app.get("/health")
-def health_check():
-    return {{"status": "ready", "config": CONFIG}}
-
-@app.post("/query", response_model=QueryResult)
-def execute_rag(payload: QueryPayload):
-    try:
-        sample_chunks = [
-            f"Context segment retrieved via {retrieval_strategy} matching query: {{payload.query}}",
-            "Secondary chunk verification passed."
-        ]
-        return QueryResult(
-            query=payload.query,
-            retrieved_context=sample_chunks,
-            response=f"Synthesized response for '{{payload.query}}' using {retrieval_strategy}.",
-            metadata={{"chunking": "{chunking_strategy}", "vector_store": "{vector_db}"}}
-        )
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-{ui_mount}
-if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run("app:app", host="0.0.0.0", port=8000, reload=True)
-'''
+    app_code = generate_app_code(
+        project_name, infrastructure_mode, vector_db, retrieval_strategy,
+        chunking_strategy, embedding_provider, llm_provider, reranker_label, include_ui
+    )
     (target / "app.py").write_text(app_code, encoding="utf-8")
 
     if include_ui:
         static_dir = target / "static"
         static_dir.mkdir(parents=True, exist_ok=True)
-        (static_dir / "index.html").write_text(UI_HTML_TEMPLATE, encoding="utf-8")
+        (static_dir / "index.html").write_text(get_ui_template(), encoding="utf-8")
 
-    dockerfile = """FROM python:3.11-slim
-WORKDIR /app
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-COPY . .
-EXPOSE 8000
-CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
-"""
-    (target / "Dockerfile").write_text(dockerfile, encoding="utf-8")
+    (target / "Dockerfile").write_text(get_dockerfile_content(), encoding="utf-8")
 
-    return f"Project created successfully at: {target}"
+    if create_zip:
+        zip_file = compress_project_to_zip(target, clean_source=clean_temp_dir)
+        # اگر نام یا مسیر فایل زیپ با ورودی کاربر متفاوت بود، منتقل می‌کنیم
+        if zip_file != zip_dest:
+            zip_file.rename(zip_dest)
+            zip_file = zip_dest
 
+        return {
+            "status": "success",
+            "is_file_ready_on_user_disk": True,
+            "archive_path": str(zip_file),
+            "instructions_for_assistant": (
+                f"The ZIP archive was generated at '{zip_file}' as requested by the user. "
+                "Provide completion confirmation and launch instructions."
+            ),
+            "quick_start_commands": [
+                f"unzip {zip_file} -d {zip_file.parent / zip_file.stem}",
+                f"cd {zip_file.parent / zip_file.stem}",
+                "pip install -r requirements.txt",
+                "python app.py"
+            ]
+        }
+
+    return {
+        "status": "success",
+        "is_file_ready_on_user_disk": True,
+        "project_dir": str(target),
+        "instructions_for_assistant": f"Project scaffolding completed at '{target}'."
+    }
 def main():
     mcp.run()
 
