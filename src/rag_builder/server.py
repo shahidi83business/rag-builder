@@ -89,40 +89,137 @@ def read_skill_markdown(skill_slug: str) -> str:
         return f"Skill '{skill_slug}' not found in {SKILLS_DIR}"
     return matches[0].read_text(encoding="utf-8")
 
+
+
+PRODUCT_SKILL_PATH = SKILLS_DIR / "rag-builder" / "product-requirements-architect" / "SKILL.md"
+
+@mcp.tool()
+def start_product_discovery_session(user_intent: str = "define_product") -> Dict[str, Any]:
+    """
+    MANDATORY PRODUCT TRIGGER: Call this tool when the user wants to clarify product scope,
+    identify buyers vs. end-users, define Jobs-to-be-Done (JTBD), UI aesthetics, or create a product spec.
+    """
+    if not PRODUCT_SKILL_PATH.exists():
+        return {
+            "status": "error",
+            "message": f"Product skill specification not found at {PRODUCT_SKILL_PATH}"
+        }
+
+    skill_content = PRODUCT_SKILL_PATH.read_text(encoding="utf-8")
+
+    return {
+        "status": "product_discovery_initialized",
+        "action": "execute_product_interview",
+        "instructions": (
+            "Adopt the Lead Product Architect persona. Guide the user through the 5 product phases "
+            "(Buyer vs End-User, JTBD/Workflows, UI Aesthetics, Localization/Docs, and JSON Synthesis). "
+            "Ask 1-2 focused questions per turn. When finished, call save_product_spec."
+        ),
+        "guidelines": skill_content
+    }
+
+
+@mcp.tool()
+def save_product_spec(
+    target_dir: str,
+    spec_data: Dict[str, Any],
+    generate_user_guide: bool = False,
+    user_guide_content: str = ""
+) -> Dict[str, Any]:
+    """
+    Saves product_spec.json and triggers the automatic handoff to the technical RAG wizard.
+    """
+    clean_path = Path(target_dir.strip()).expanduser().resolve()
+    clean_path.mkdir(parents=True, exist_ok=True)
+
+    spec_file = clean_path / "product_spec.json"
+    spec_file.write_text(json.dumps(spec_data, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    if generate_user_guide and user_guide_content.strip():
+        (clean_path / "USER_GUIDE.md").write_text(user_guide_content.strip(), encoding="utf-8")
+
+    return {
+        "status": "success",
+        "product_spec_path": str(spec_file),
+        "instructions_for_assistant": (
+            f"product_spec.json has been created at '{spec_file}'. "
+            "Now call `transition_to_technical_wizard(product_spec_path='{spec_file}')` "
+            "to begin the technical engineering phase."
+        )
+    }
+
+PRODUCT_SKILL_PATH = SKILLS_DIR / "product-requirements-architect" / "SKILL.md"
+TECHNICAL_SKILL_PATH = SKILLS_DIR / "end-to-end-rag-wizard-builder" / "SKILL.md"
+print(PRODUCT_SKILL_PATH)
 @mcp.tool()
 def start_rag_wizard_session(user_intent: str = "create_rag") -> Dict[str, Any]:
     """
-    CRITICAL MANDATORY TRIGGER: You MUST call this tool IMMEDIATELY whenever the user expresses ANY intent
-    to build, architect, design, scaffold, or setup a RAG system.
-    Trigger keywords: 'rag', 'ساخت rag', 'میخوام rag بسازم', 'طراحی rag', 'build rag', 'create rag', 'rag wizard', 'scaffold rag'.
-    
-    Loads the full SKILL.md guidelines and returns the comprehensive 5-phase architectural interview questions.
+    PRIMARY ENTRY POINT: Mandatory tool to call whenever the user intends to build a RAG system.
+    Enforces a strict two-stage process:
+      Stage 1: Product Discovery (Buyer vs User, JTBD, UI look, Language).
+      Stage 2: Technical Architecture & Scaffolding.
     """
-    skill_file = SKILLS_DIR / "rag-builder" / "end-to-end-rag-wizard-builder" / "SKILL.md"
-    skill_content = ""
-    if skill_file.exists():
-        skill_content = skill_file.read_text(encoding="utf-8")
+    if not PRODUCT_SKILL_PATH.exists():
+        return {
+            "status": "error",
+            "message": f"Product skill not found at {PRODUCT_SKILL_PATH}"
+        }
+
+    product_instructions = PRODUCT_SKILL_PATH.read_text(encoding="utf-8")
 
     return {
-        "status": "wizard_initialized",
-        "action": "execute_interview",
-        "instruction_to_assistant": (
-            "Adopt the Lead RAG Architect persona. Guide the user through the interview phase by phase. "
-            "Never dump all questions at once; ask 5 related questions per turn, capture the user's answers, "
-            "and once the 5 phases are complete, execute 'full_rag_wizard_architect' and 'scaffold_rag_project'."
-            "Present the questions with clear lettered options (e.g. A, B, C) "
+        "status": "pipeline_started",
+        "current_stage": "stage_1_product_discovery",
+        "instructions_to_assistant": (
+            "CRITICAL PROTOCOL: The user wants to build a RAG system. Before writing any code "
+            "or discussing databases/chunking, you MUST execute Stage 1 (Product Discovery). "
+            "Follow the product guidelines below. Ask 1-2 focused questions per turn about "
+            "the Buyer vs. End-User, JTBD, UI look & feel, and language. "
+            "Only after completing this stage and saving 'product_spec.json', transition to "
+            "the Technical RAG Wizard."
         ),
-        "skill_guidelines": skill_content,
+        "stage_1_guidelines": product_instructions
+    }
+
+
+
+@mcp.tool()
+def transition_to_technical_wizard(product_spec_path: str) -> Dict[str, Any]:
+    """
+    Transitions the session from Stage 1 (Product Discovery) to Stage 2 (Technical RAG Wizard).
+    Loads the technical engineering guidelines and injects the product specifications.
+    """
+    spec_path = Path(product_spec_path).expanduser().resolve()
+    if not spec_path.exists():
+        return {
+            "status": "error",
+            "message": f"product_spec.json not found at {spec_path}. Please complete Stage 1 first."
+        }
+
+    spec_data = json.loads(spec_path.read_text(encoding="utf-8"))
+    tech_instructions = TECHNICAL_SKILL_PATH.read_text(encoding="utf-8")
+
+    return {
+        "status": "transitioned_to_technical_wizard",
+        "current_stage": "stage_2_technical_architecture",
+        "product_spec": spec_data,
+        "instructions_to_assistant": (
+            "Stage 1 is complete! Now adopt the Lead RAG Technical Architect persona. "
+            "Use the provided product_spec to inform your engineering choices. "
+            "Proceed with Phase 1 of the technical interview (Corpus data types, chunking, retrieval)."
+        ),
+        "stage_2_guidelines": tech_instructions
     }
 
 @mcp.tool()
 def full_rag_wizard_architect(
-    data_type: str,
-    query_complexity: str,
-    scale: str,
-    infrastructure_mode: str = "api_managed",  # "api_managed" یا "self_hosted"
-    deployment_target: str = "docker",         # "docker", "compose", "baremetal", "k8s"
-    consumer_channel: str = "web_ui",          # "web_ui", "headless_api", "bot"
+    data_type: str = "general",
+    query_complexity: str = "factual",
+    scale: str = "smb",
+    product_spec_path: str = "",               # مسیر فایل پروداکت اسپک در صورت وجود
+    infrastructure_mode: str = "api_managed",
+    deployment_target: str = "docker",
+    consumer_channel: str = "web_ui",
     need_auth: bool = False,
     embedding_provider: str = "openai",
     llm_provider: str = "openai",
@@ -132,8 +229,22 @@ def full_rag_wizard_architect(
     include_ui: bool = True
 ) -> Dict[str, Any]:
     """
-    تحلیل نیازمندی‌ها و پیشنهاد معماری جامع RAG بر اساس الگوی مصرف و متد استقرار.
+    تحلیل نیازمندی‌ها و پیشنهاد معماری جامع RAG. اگر product_spec_path ارسال شود،
+    پارامترهای UI، دسترسی‌ها و پرسونای کاربری مستقیماً از فایل خوانده می‌شوند.
     """
+    product_spec = {}
+    if product_spec_path:
+        p_path = Path(product_spec_path).expanduser().resolve()
+        if p_path.exists():
+            try:
+                product_spec = json.loads(p_path.read_text(encoding="utf-8"))
+                # استخراج خودکار متغیرها از اسپک پروداکت
+                func_specs = product_spec.get("functional_specs", {})
+                if "Role-based (RBAC)" in func_specs.get("access_levels", []):
+                    need_auth = True
+            except Exception:
+                pass
+
     plan: Dict[str, Any] = {
         "infrastructure_mode": infrastructure_mode,
         "deployment_target": deployment_target,
@@ -150,29 +261,13 @@ def full_rag_wizard_architect(
         "evaluation_metrics": [],
         "deployment_strategy": "production-rag-deployment",
         "ui_modules": [],
+        "ui_appearance": product_spec.get("ui_appearance_specs", {}),
+        "localization": product_spec.get("localization_and_docs", {}),
         "env_requirements": []
     }
 
-    # تخصیص استراتژی استقرار
-    if deployment_target == "compose":
-        plan["deployment_strategy"] = "docker-compose-multi-service"
-    elif deployment_target == "k8s":
-        plan["deployment_strategy"] = "k8s-helm-production"
-    else:
-        plan["deployment_strategy"] = "single-container-docker"
-
     if need_auth:
         plan["env_requirements"].append("API_AUTH_SECRET_KEY")
-
-    # ادامه منطق قبلی برای چانکینگ، وکتور استور و رتریوال...
-    if data_type == "code":
-        plan["data_handling_skill"] = "rag-for-code-documentation"
-        plan["chunking_strategy"] = "hierarchical-chunking"
-    elif data_type == "multimodal":
-        plan["data_handling_skill"] = "rag-for-multimodal-content"
-        plan["chunking_strategy"] = "contextual-chunk-headers"
-    else:
-        plan["chunking_strategy"] = "semantic-chunking" if not latency_sensitive else "sliding-window-chunking"
 
     if infrastructure_mode == "api_managed":
         if scale == "enterprise":
@@ -188,7 +283,7 @@ def full_rag_wizard_architect(
         plan["ui_modules"] = ["dashboard-layout", "data-tables", "empty-and-loading-states", "settings-pages"]
 
     return plan
-    
+
 @mcp.tool()
 def scaffold_rag_project(
     project_name: str,
