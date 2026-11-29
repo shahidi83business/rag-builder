@@ -155,6 +155,7 @@ def start_product_discovery_session(user_intent: str = "define_product") -> Dict
             "Adopt the Lead Product Architect persona. Guide the user through the 5 product phases "
             "(Buyer vs End-User, JTBD/Workflows, UI Aesthetics, Localization/Docs, and JSON Synthesis). "
             "Ask 1-2 focused questions per turn. When finished, call save_product_spec."
+            "Use clickable answers form"
         ),
         "guidelines": skill_content
     }
@@ -230,6 +231,8 @@ def start_rag_wizard_session(user_intent: str = "create_rag") -> Dict[str, Any]:
             "the Buyer vs. End-User, JTBD, UI look & feel, and language. "
             "Only after completing this stage and saving 'product_spec.json', transition to "
             "the Technical RAG Wizard."
+            "Use clickable answers form"
+
         ),
         "stage_1_guidelines": product_instructions
     }

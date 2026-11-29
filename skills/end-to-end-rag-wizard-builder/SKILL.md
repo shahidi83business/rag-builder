@@ -92,7 +92,24 @@ Every architectural decision maps directly to repository skills:
 - Provide clear options (e.g., `[A]`, `[B]`, `[C]`) or sensible defaults when appropriate so the user can respond concisely.
 
 ---
+### Phase 0: Technical Profile & Persona Calibration
+Before initiating the technical ingestion, vector database, and retrieval pipeline design, assess the user's technical background:
 
+1. **User Technical Archetype Assessment:**
+   - *"Before we dive into system architecture, what is your technical background and preferred level of engineering depth?"*
+     - `[A]` **Product / Business Lead (Low-Code / Architectural):** Focus on tradeoffs, costs, latency, business constraints, and off-the-shelf components; abstract away low-level CUDA, quantization kernels, and memory calculations.
+     - `[B]` **Full-Stack / Systems Engineer (Applied Technical):** Focus on framework selection, API contracts, database schemas, deployment setup (Docker/FastAPI), and baseline chunking/indexing tuning.
+     - `[C]` **ML / Systems Architect (Deep Technical & Systems Engineering):** Deep-dive into embedding dimensions, exact HNSW/IVF hyperparameters, hybrid BM25+Dense reranking mechanisms, quantization (GGUF/AWQ/EXL2), VRAM/GPU sizing, and local vs. cloud inference routing.
+
+2. **Adaptive Execution Rules:**
+   - **If [A] is selected:**
+     - Replace algorithmic/tensor questions with functional tradeoffs (e.g., "Cost vs. Accuracy", "Hosted Cloud API vs. Self-hosted Box").
+     - Default technical parameters (embedding models, distance metrics) to industry standards without asking micro-level questions.
+   - **If [B] is selected:**
+     - Ask standard implementation questions (frameworks like LangChain/LlamaIndex, Docker setup, vector DB selection, API design).
+   - **If [C] is selected:**
+     - Expose granular infrastructure questions (GPU VRAM allocation, context window management, local quantization levels, index type: HNSW vs Flat, chunk overlap percentages, reranker models).
+     
 ### Phase 1: Ingestion, Preprocessing & Corpus Topology
 1. **Corpus Topology & Source Formats:**
    - What file formats dominate the corpus? (Raw Markdown/code repositories, scanned PDFs with tables and diagrams, structured JSON/SQL exports, or continuous web scrapes?)
