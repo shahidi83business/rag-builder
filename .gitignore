@@ -21,3 +21,4 @@ techs.md
 
 # Secrets - never commit (contains npm auth token)
 .npmrc
+uv.lock

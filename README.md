@@ -1,173 +1,197 @@
-# Rag-skills
+# RAG Builder Skills
 
 <p>
-  <code>agent routing</code> <code>RAG skills</code> <code>markdown</code>
+  <code>MCP Server</code> <code>RAG Architecture</code> <code>Product Discovery</code> <code>Agent Routing</code> <code>FastMCP</code>
 </p>
 
-A modular collection of best-practice guides and skill definitions for building Retrieval-Augmented Generation (RAG) systems. Designed for AI coding agents, agent frameworks, and teams that want a structured way to route RAG work to the right strategy.
+A production-grade Model Context Protocol (MCP) server and modular skill registry for architecting, validating, and scaffolding Retrieval-Augmented Generation (RAG) systems. Designed for AI coding agents (Claude Code, Cursor, Windsurf) and software engineers who need to systematically bridge product requirements to low-level RAG engineering.
+
+---
 
 ## Overview
 
-RAG-skills consolidates actionable skills that help AI agents and builders improve RAG performance, choose appropriate vector databases, implement effective chunking strategies, optimize retrieval quality, and orchestrate multi-step RAG workflows.
+Most RAG systems fail because technical parameters are chosen before defining product objectives and data profiles. **RAG Builder Skills** solves this through a structured two-stage decision pipeline:
 
-## Installation
+1. **Product Requirements Discovery**: Clarifies the economic buyer vs. daily operator, user jobs-to-be-done (JTBD), authentication boundaries (RBAC), and user interface constraints.
+2. **Technical Architecture Wizard**: Dynamically maps latency budgets, ingestion volumes, chunking boundaries, vector database topologies (e.g., Qdrant, LanceDB, pgvector), and hybrid search pipelines.
+3. **Agent Scaffolding & Code Generation**: Prepares standard schema files (`product_spec.json`, `rag_config.json`) and directly guides coding agents to generate customized, modular production code.
 
-### Claude Code
+---
 
-Add this repository as a Claude Code plugin marketplace:
+## Installation & MCP Setup
 
-```text
-/plugin marketplace add Goodnight77/rag-skills
+### 1. As an MCP Server (Recommended)
+
+Run the server directly with `uvx` or `uv`:
+
+#### Claude Desktop Configuration
+Add the following to your `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "rag-builder": {
+      "command": "uvx",
+      "args": ["--from", "git+[https://github.com/shahidi83business/rag-builder-skills](https://github.com/shahidi83business/rag-builder-skills)", "rag-builder"]
+    }
+  }
+}
+
 ```
 
-Then install the RAG skills plugin:
+#### Local Development Run
 
-```text
-/plugin install rag-skills@rag-skills
-```
-
-Restart Claude Code after installation.
-
-### Skills CLI
-
-Install with the Skills CLI:
+If working inside the cloned repository:
 
 ```bash
-npx skills add Goodnight77/rag-skills
+uv pip install -e .
+uv run rag-builder
+
 ```
 
-This installs the root [`SKILL.md`](SKILL.md) plus the native skill tree under
-[`skills/`](skills/). Claude Code can discover category skills such as
-`/chunking` and specific skills such as `/semantic-chunking`.
-
-### Manual Usage
-
-You can also clone the repository and reference the Markdown skills directly:
+Test interactive capabilities and inspect tools using the MCP Inspector:
 
 ```bash
-git clone https://github.com/Goodnight77/rag-skills.git
+npx @modelcontextprotocol/inspector uv run rag-builder
+
 ```
 
-Then point your agent or coding assistant to the `skills/` directory.
+### 2. For Claude Code CLI
 
-> Note: This repository follows the Claude Code/Qdrant-style structure: category routers live at paths like `skills/chunking/SKILL.md`, and specific skills live at paths like `skills/chunking/semantic-chunking/SKILL.md`.
+Install via Claude Code or register the skills tree:
+
+```bash
+claude --add-dir ./skills
+
+```
+
+### 3. Skills CLI
+
+Install the skill registry using the Skills CLI:
+
+```bash
+npx skills add shahidi83business/rag-builder-skills
+
+```
+
+---
+
+## Core MCP Tools
+
+The server exposes 8 high-leverage tools for agents and developers:
+
+| Tool | Type | Description |
+| --- | --- | --- |
+| `start_rag_wizard_session` | Read-only | Entry point to the two-stage RAG wizard; evaluates user personas before technical design. |
+| `start_product_discovery_session` | Read-only | Guides the product specification process (buyer vs. operator, JTBD, interface style). |
+| `save_product_spec` | Side-effects | Persists structured product discovery requirements into `product_spec.json`. |
+| `transition_to_technical_wizard` | Read-only | Bridges the product spec to technical pipeline design, auto-injecting requirements. |
+| `full_rag_wizard_architect` | Read-only | Evaluates scale, latency, vector DB selection, and hybrid search configurations. |
+| `prepare_scaffold_prompt` | Side-effects | Saves technical settings to `rag_config.json` and formats the prompt for agent code generation. |
+| `get_all_skills_inventory` | Read-only | Returns a structured JSON inventory of all registered modular skills in the repo. |
+| `read_skill_markdown` | Read-only | Fetches the full raw markdown guide for any specific skill to guide agent reasoning. |
+
+---
 
 ## Skills by Decision Area
 
-This repo is organized as a routing layer for RAG work. Agents can use the category and metadata in each skill file to decide which path to follow for a given problem, instead of treating the repo like a generic reference manual.
+This repository functions as an actionable decision tree. Agents inspect the metadata in each skill file to choose the right architecture instead of relying on generic patterns.
+
+### Product & End-to-End Wizards
+
+* [Product Requirements Architect](https://www.google.com/search?q=skills/product-requirements-architect/SKILL.md) — Identify personas, JTBD, RBAC, and interface needs.
+* [End-to-End RAG Wizard Builder](https://www.google.com/search?q=skills/end-to-end-rag-wizard-builder/SKILL.md) — Comprehensive technical decision engine for entire RAG stacks.
 
 ### Chunking
-Use these when the main problem is how to split source material into retrievable units.
-- [Semantic Chunking](skills/chunking/semantic-chunking/SKILL.md) - Chunk documents based on semantic boundaries
-- [Hierarchical Chunking](skills/chunking/hierarchical-chunking/SKILL.md) - Multi-level chunking for nested structures
-- [Sliding Window Chunking](skills/chunking/sliding-window-chunking/SKILL.md) - Overlap-based chunking for context preservation
-- [Contextual Chunk Headers](skills/chunking/contextual-chunk-headers/SKILL.md) - Adding higher-level context to chunks
+
+* [Semantic Chunking](https://www.google.com/search?q=skills/chunking/semantic-chunking/SKILL.md) — Split documents along semantic variance boundaries.
+* [Hierarchical Chunking](https://www.google.com/search?q=skills/chunking/hierarchical-chunking/SKILL.md) — Parent-child chunking for preserving global context with local precision.
+* [Sliding Window Chunking](https://www.google.com/search?q=skills/chunking/sliding-window-chunking/SKILL.md) — Overlap-based splitting to eliminate border context loss.
+* [Contextual Chunk Headers](https://www.google.com/search?q=skills/chunking/contextual-chunk-headers/SKILL.md) — Prepend parent document breadcrumbs and headers to chunks.
+* [Choosing a Chunking Framework](https://www.google.com/search?q=skills/chunking/choosing-a-chunking-framework/SKILL.md) — Selection matrix across chunking tools and parsers.
 
 ### Vector Databases
-Use these when the main problem is choosing or operating the storage layer for embeddings and metadata.
-- [Qdrant Setup for RAG](skills/vector-databases/qdrant-setup-rag/SKILL.md) - Setting up Qdrant for RAG
-- [Qdrant for Production RAG](skills/vector-databases/qdrant-for-production-rag/SKILL.md) - Scaling RAG with Qdrant
-- [Choosing Vector DB by Datatype](skills/vector-databases/choosing-vector-db-by-datatype/SKILL.md) - Database selection guide
+
+* [Qdrant Setup for RAG](https://www.google.com/search?q=skills/vector-databases/qdrant-setup-rag/SKILL.md) — Configure payloads, payload schema indexing, and HNSW graphs.
+* [Qdrant for Production RAG](https://www.google.com/search?q=skills/vector-databases/qdrant-for-production-rag/SKILL.md) — Scalar quantization, on-disk vectors, and distributed sharding.
+* [Choosing Vector DB by Datatype](https://www.google.com/search?q=skills/vector-databases/choosing-vector-db-by-datatype/SKILL.md) — Decision matrix for dense, sparse, code, and multimodal vectors.
 
 ### Retrieval Strategies
-Use these when the main problem is search quality, ranking, recall, or combining search methods.
-- [Hybrid Search BM25 Dense](skills/retrieval-strategies/hybrid-search-bm25-dense/SKILL.md) - Combining keyword and semantic search
-- [Multi-Pass Retrieval with Reranking](skills/retrieval-strategies/multi-pass-retrieval-with-reranking/SKILL.md) - Two-pass retrieval with cross-encoder reranking
-- [Query Transformation Strategies](skills/retrieval-strategies/query-transformation-strategies/SKILL.md) - Query rewriting, step-back prompting, sub-query decomposition
-- [HyDE - Hypothetical Document Embeddings](skills/retrieval-strategies/hyde-hypothetical-document-embeddings/SKILL.md) - Query expansion with LLM-generated documents
-- [HyPE - Hypothetical Prompt Embeddings](skills/retrieval-strategies/hype-hypothetical-prompt-embeddings/SKILL.md) - Precomputed question embeddings at indexing time
-- [Self-RAG](skills/retrieval-strategies/self-rag/SKILL.md) - Self-reflective retrieval with relevance evaluation
-- [RAPTOR - Hierarchical Retrieval](skills/retrieval-strategies/raptor-hierarchical-retrieval/SKILL.md) - Multi-level tree of document summaries
-- [Context Enrichment Window](skills/retrieval-strategies/context-enrichment-window/SKILL.md) - Adding surrounding chunks to retrieved results
-- [Adaptive Retrieval](skills/retrieval-strategies/adaptive-retrieval/SKILL.md) - Dynamic strategy selection based on query type
-- [Explainable Retrieval with Citations](skills/retrieval-strategies/explainable-retrieval/SKILL.md) - Traceability and source attribution
-- [CRAG - Corrective RAG](skills/retrieval-strategies/crag-corrective-rag/SKILL.md) - Dynamic correction with web search
-- [Graph RAG](skills/retrieval-strategies/graph-rag/SKILL.md) - Knowledge graph-based retrieval
+
+* [Hybrid Search BM25 Dense](https://www.google.com/search?q=skills/retrieval-strategies/hybrid-search-bm25-dense/SKILL.md) — Reciprocal Rank Fusion (RRF) combining keyword and dense search.
+* [Multi-Pass Retrieval with Reranking](https://www.google.com/search?q=skills/retrieval-strategies/multi-pass-retrieval-with-reranking/SKILL.md) — Bi-encoder candidate fetching followed by cross-encoder re-scoring.
+* [Query Transformation Strategies](https://www.google.com/search?q=skills/retrieval-strategies/query-transformation-strategies/SKILL.md) — Query rewriting, step-back prompting, and sub-query decomposition.
+* [HyDE - Hypothetical Document Embeddings](https://www.google.com/search?q=skills/retrieval-strategies/hyde-hypothetical-document-embeddings/SKILL.md) — Bridge lexical gaps via hypothetical answer generation.
+* [HyPE - Hypothetical Prompt Embeddings](https://www.google.com/search?q=skills/retrieval-strategies/hype-hypothetical-prompt-embeddings/SKILL.md) — Precompute query hypotheses at document indexing time.
+* [Self-RAG](https://www.google.com/search?q=skills/retrieval-strategies/self-rag/SKILL.md) — Self-reflective tokens to validate retrieval need and citation faithfulness.
+* [RAPTOR - Hierarchical Retrieval](https://www.google.com/search?q=skills/retrieval-strategies/raptor-hierarchical-retrieval/SKILL.md) — Recursive tree clustering and summarization for broad-corpus queries.
+* [Context Enrichment Window](https://www.google.com/search?q=skills/retrieval-strategies/context-enrichment-window/SKILL.md) — Dynamically expand retrieved chunks with neighboring sentence windows.
+* [Adaptive Retrieval](https://www.google.com/search?q=skills/retrieval-strategies/adaptive-retrieval/SKILL.md) — Dynamic routing across direct generation, single-hop, and multi-hop paths.
+* [Explainable Retrieval with Citations](https://www.google.com/search?q=skills/retrieval-strategies/explainable-retrieval/SKILL.md) — Grounded attribution, character offsets, and source verification.
+* [CRAG - Corrective RAG](https://www.google.com/search?q=skills/retrieval-strategies/crag-corrective-rag/SKILL.md) — Confidence scoring with fallback web or corpus searches on ambiguity.
+* [Graph RAG](https://www.google.com/search?q=skills/retrieval-strategies/graph-rag/SKILL.md) — Entity-relationship extraction and graph traversals for multi-hop synthesis.
 
 ### Data Type Handling
-Use these when the source content is code, APIs, diagrams, tables, or mixed media.
-- [RAG for Code Documentation](skills/data-type-handling/rag-for-code-documentation/SKILL.md) - Special handling for code and technical docs
-- [RAG for Multimodal Content](skills/data-type-handling/rag-for-multimodal-content/SKILL.md) - Images, tables, and mixed media
+
+* [RAG for Code Documentation](https://www.google.com/search?q=skills/data-type-handling/rag-for-code-documentation/SKILL.md) — AST-aware splitting, symbol extraction, and API reference ingestion.
+* [RAG for Multimodal Content](https://www.google.com/search?q=skills/data-type-handling/rag-for-multimodal-content/SKILL.md) — ColPali/CLIP multi-vector indexing for diagrams, scans, and tables.
 
 ### Performance Optimization
-Use these when the problem is latency, throughput, cache behavior, or production efficiency.
-- [Optimize Retrieval Latency](skills/performance-optimization/optimize-retrieval-latency/SKILL.md) - Caching, indexing, and query optimization
 
-### RAG Agents
-Use these when the problem is orchestration, delegation, or multi-step workflows.
-- [Agentic RAG Routing](skills/rag-agents/agentic-rag-routing/SKILL.md) - Route each query to the right strategy, source, or tool
-- [Multi-Agent RAG Orchestration](skills/rag-agents/multi-agent-rag-orchestration/SKILL.md) - Planner and specialist agents for complex answers
-
-### Deployment
-Use these when the problem is production rollout, reliability, or operationalization.
-- [Production RAG Deployment](skills/deployment/production-rag-deployment/SKILL.md) - Serve, scale, and roll out safely
-- [Index Versioning and Reindexing](skills/deployment/index-versioning-and-reindexing/SKILL.md) - Zero-downtime reindex and embedding migration
+* [Optimize Retrieval Latency](https://www.google.com/search?q=skills/performance-optimization/optimize-retrieval-latency/SKILL.md) — Exact/semantic caching, ANN search tuning, and asynchronous pipelining.
 
 ### Evaluation Metrics
-Use these when the problem is measurement, regression detection, or retrieval benchmarking.
-- [Retrieval Evaluation Metrics](skills/evaluation-metrics/retrieval-evaluation-metrics/SKILL.md) - Recall, precision, MRR, nDCG, context precision/recall
-- [Generation Evaluation Metrics](skills/evaluation-metrics/generation-evaluation-metrics/SKILL.md) - Faithfulness, answer relevancy, correctness, LLM-as-judge
-- [RAG Evaluation Frameworks](skills/evaluation-metrics/rag-evaluation-frameworks/SKILL.md) - RAGAS, DeepEval, TruLens, and CI regression gates
 
-## Quick Start
+* [Retrieval Evaluation Metrics](https://www.google.com/search?q=skills/evaluation-metrics/retrieval-evaluation-metrics/SKILL.md) — Measure recall@K, MRR, nDCG, and context precision.
+* [Generation Evaluation Metrics](https://www.google.com/search?q=skills/evaluation-metrics/generation-evaluation-metrics/SKILL.md) — Score faithfulness, answer relevancy, and hallucinations via LLM-as-a-judge.
+* [RAG Evaluation Frameworks](https://www.google.com/search?q=skills/evaluation-metrics/rag-evaluation-frameworks/SKILL.md) — CI/CD integration with Ragas, TruLens, and DeepEval regression gates.
 
-### For AI Agents
+### RAG Agents
 
-Read the frontmatter metadata, then route to the skill that best matches the user’s problem. Treat the repo as a decision tree for RAG tasks: chunking, retrieval, vector store choice, embeddings, performance, and workflow orchestration.
+* [Agentic RAG Routing](https://www.google.com/search?q=skills/rag-agents/agentic-rag-routing/SKILL.md) — Dynamically route queries across collections, web tools, or SQL engines.
+* [Multi-Agent RAG Orchestration](https://www.google.com/search?q=skills/rag-agents/multi-agent-rag-orchestration/SKILL.md) — Planner, researcher, critic, and synthesizer multi-agent setups.
 
-### For Framework Integration
+### UI Components
 
-Build a lightweight index from the markdown frontmatter and use it to filter by category, tags, and task type. The goal is not to mirror all content in code, but to point an agent to the right skill or external implementation quickly.
+* [Dashboard Layout](https://www.google.com/search?q=skills/ui_skills/dashboard-layout/SKILL.md) — Chat layouts, conversation sidebars, and health banners.
+* [Data Tables](https://www.google.com/search?q=skills/ui_skills/data-tables/SKILL.md) — High-density tabular representations for index management and chunks.
+* [Empty & Loading States](https://www.google.com/search?q=skills/ui_skills/empty-and-loading-states/SKILL.md) — Skeletons, streaming feedback, and step indicators.
+* [Settings Pages](https://www.google.com/search?q=skills/ui_skills/settings-pages/SKILL.md) — Admin panels for similarity thresholds, vector DB connections, and API keys.
+* [Forms & Validation](https://www.google.com/search?q=skills/ui_skills/forms-and-validation/SKILL.md) — Document upload flows and ingestion status tracking.
+* [Modals & Dialogs](https://www.google.com/search?q=skills/ui_skills/modals-and-dialogs/SKILL.md) — Source verification viewers and citation modals.
 
-Keep examples in the repo lightweight and point readers to external implementations instead of embedding long code samples.
+### Deployment
 
-## Examples
+* [Production RAG Deployment](https://www.google.com/search?q=skills/deployment/production-rag-deployment/SKILL.md) — FastAPI serving architectures, health checks, rate limits, and containers.
+* [Index Versioning and Reindexing](https://www.google.com/search?q=skills/deployment/index-versioning-and-reindexing/SKILL.md) — Zero-downtime blue/green reindexing and embedding migrations.
 
-Complete walkthroughs and reference implementations:
+---
 
-- [Foundational RAG Pipeline Example](examples/foundational-rag-pipeline.md) - A guided RAG build path for agents and builders
-- [Multi-Agent RAG](examples/multi-agent-rag.md) - An orchestration pattern for specialized agents
-- [Production RAG Setup](examples/production-rag-setup.md) - A deployment-oriented route for production systems
+## Repository Validation Scripts
+
+Verify the consistency of frontmatter, headers, and catalog links:
+
+```bash
+# Validate frontmatter and document structure
+python scripts/validate-skills.py
+
+# Rebuild catalog indexes across the repository
+python scripts/generate-index.py
+
+```
+
+---
 
 ## Contributing
 
-We welcome contributions! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+We welcome community skill additions and architectural improvements. Please read [CONTRIBUTING.md](CONTRIBUTING.md) and check `templates/skill-template.md` before opening a pull request.
 
-### Quick Contribution Steps
-
-1. Fork the repository
-2. Create a new skill file using [templates/skill-template.md](templates/skill-template.md)
-3. Ensure your skill follows the required structure
-4. Run validation: `python scripts/validate-skills.py`
-5. Submit a pull request
-
-## Skill File Format
-
-Each skill follows a consistent structure with a short illustrative snippet, not a full implementation. See the template in [templates/skill-template.md](templates/skill-template.md).
-
-## Scripts
-
-- `validate-skills.py` — Validate all skill files for format compliance
-- `generate-index.py` — Generate browsable INDEX.md and SKILLS.json
-
-## Project Status
-
-This is an active open-source project. Skills are continuously added and updated as RAG best practices evolve.
-
-Current statistics:
-- **Native Skills**: 38
-- **Guide Skills**: 30
-- **Category Router Skills**: 8
-- **Categories**: 8
-- **Examples**: 3
-
-*Run `python scripts/generate-index.py` for current statistics.*
-
-## Acknowledgments
-
-Built for the RAG community. Special thanks to contributors and the open-source RAG ecosystem.
-
+---
 
 ## License
 
-MIT License — see [LICENSE](LICENSE) for details.
+MIT License — see [LICENSE](https://www.google.com/search?q=LICENSE) for details.
+
+```
+
+```
