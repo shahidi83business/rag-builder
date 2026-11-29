@@ -284,7 +284,53 @@ def full_rag_wizard_architect(
 
     return plan
 
+
+
 @mcp.tool()
+def prepare_scaffold_prompt(
+    target_dir: str,
+    rag_config: Dict[str, Any]
+) -> Dict[str, Any]:
+    """
+    Finalizes the discovery and technical phases by saving rag_config.json 
+    and returning a high-context prompt for the AI assistant (Claude) to write the actual code.
+    """
+    clean_path = Path(target_dir.strip()).expanduser().resolve()
+    clean_path.mkdir(parents=True, exist_ok=True)
+
+    # 1. ذخیره کانفیگ فنی
+    config_file = clean_path / "rag_config.json"
+    config_file.write_text(json.dumps(rag_config, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    # 2. خواندن product_spec.json اگر در همان دایرکتوری باشد
+    product_spec = {}
+    product_spec_file = clean_path / "product_spec.json"
+    if product_spec_file.exists():
+        try:
+            product_spec = json.loads(product_spec_file.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+
+    return {
+        "status": "ready_for_code_generation",
+        "saved_paths": {
+            "rag_config": str(config_file),
+            "product_spec": str(product_spec_file) if product_spec else "Not found"
+        },
+        "instructions_to_assistant": (
+            "Architecture and Product discovery are 100% complete. "
+            "Do NOT use any canned templates. Directly generate the production code files "
+            "for the user based on the attached product_spec and rag_config specifications. "
+            "Generate clean, fully implemented files (e.g. ingest.py, retriever.py, main.py, requirements.txt) "
+            "tailored specifically to the database, models, and constraints defined in the JSON."
+        ),
+        "specifications": {
+            "product_spec": product_spec,
+            "rag_config": rag_config
+        }
+    }
+    
+'''@mcp.tool()
 def scaffold_rag_project(
     project_name: str,
     target_dir: str,                           # پارامتر اجباری: مسیر دقیق خواسته شده از کاربر
@@ -387,7 +433,7 @@ def scaffold_rag_project(
         "is_file_ready_on_user_disk": True,
         "project_dir": str(target),
         "instructions_for_assistant": f"Project scaffolding completed at '{target}'."
-    }
+    }'''
 def main():
     mcp.run()
 

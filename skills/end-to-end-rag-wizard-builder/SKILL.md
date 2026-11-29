@@ -172,34 +172,16 @@ Capture how the pipeline will be deployed, scaled, and accessed in production:
 
 ---
 
-### Phase 6: Target Destination Confirmation & Scaffolding Execution
+### Phase 6: Finalization & Direct Code Generation
 
-#### 1. Mandatory Local Path Inquiry:
-Before generating files, you **MUST explicitly ask the user for their desired target directory**:
-> *"Where would you like to save the generated project on your local machine? (e.g., `/home/amirreza/projects/my-rag` or `./my-rag`)"*
+   1. Ask the user for the local project folder (e.g., ./my-rag-project).
 
-- **STRICT GATE:** **NEVER call `scaffold_rag_project` with an assumed, default, or `/tmp` path.**
-- Wait for the user to explicitly provide or confirm their target path.
+   2. Call prepare_scaffold_prompt(target_dir=..., rag_config=...).
 
-#### 2. Synthesis & Tool Execution:
-Once the target path is confirmed:
-1. Synthesize the complete configuration schema via `full_rag_wizard_architect(...)`.
-2. Invoke `scaffold_rag_project(target_dir=user_provided_path, ...)` to generate the production bundle:
-   - **Backend API (`app.py`):** Asynchronous FastAPI service supporting streaming and metadata queries.
-   - **Configuration (`rag_config.json`):** Full architectural manifest.
-   - **Environment (`.env.example`):** Pre-mapped API keys and connection parameters.
-   - **Containerization (`Dockerfile`, `docker-compose.yml`):** Production container manifests based on Phase 5 choices.
-   - **Frontend UI (`static/index.html`):** React + Tailwind CSS client workspace.
-   - **Package Requirements (`requirements.txt`):** Pinned, minimal dependencies.
-   - **Project Archive (`<target_name>.zip`):** Standalone compressed deliverable ready for instant deployment.
+   3. Once the tool returns ready_for_code_generation:
 
-#### 3. Delivery Protocol:
-- The ZIP archive is created directly on the user's host machine via the MCP tool.
-- You do **NOT** need to download, stream, or transfer binary file contents to the user.
-- Upon receiving a `success` response from `scaffold_rag_project`, display the absolute path of the generated ZIP file and output the exact setup commands returned in `quick_start_commands`:
-  ```bash
-  unzip <project_path>.zip -d <destination_folder>
-  cd <destination_folder>
-  pip install -r requirements.txt
-  python app.py
-  ```
+      - Read the returned product_spec and rag_config.
+
+      - Generate production-ready, fully implemented code files using file creation tools (or directly in the chat).
+
+      - Write ingest.py, retriever.py, main.py, and requirements.txt specifically tailored to the extracted constraints, without placeholders or canned templates.
