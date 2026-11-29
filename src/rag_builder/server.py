@@ -108,22 +108,30 @@ RAG_SKILLS_CATALOG: Dict[str, List[str]] = {
 }
 
 
-@mcp.tool(readOnlyHint=True)
+@mcp.tool()
 def get_all_skills_inventory() -> Dict[str, List[str]]:
-    """فهرست ساختاریافته از تمامی مهارت‌های تخصصی موجود در ریپازیتوری."""
+    """Structured inventory of all specialized skills available in the repository."""
     return RAG_SKILLS_CATALOG
 
 
-@mcp.tool(readOnlyHint=True)
+@mcp.tool()
 def read_skill_markdown(skill_slug: str) -> str:
-    """خواندن متن کامل فایل مستندات یک مهارت جهت استفاده کلاینت یا ایجنت."""
+    """
+    Retrieve the full markdown documentation content for a specific skill.
+
+    Args:
+        skill_slug (str): Unique slug or identifier of the skill.
+
+    Returns:
+        str: Raw markdown documentation content intended for client or agent consumption.
+    """
     matches = list(SKILLS_DIR.rglob(f"{skill_slug}/SKILL.md"))
     if not matches:
         return f"Skill '{skill_slug}' not found in {SKILLS_DIR}"
     return matches[0].read_text(encoding="utf-8")
 
 
-@mcp.tool(readOnlyHint=True)
+@mcp.tool()
 def start_product_discovery_session(user_intent: str = "define_product") -> Dict[str, Any]:
     """
     MANDATORY PRODUCT TRIGGER: Call this tool when the user wants to clarify product scope,
@@ -152,7 +160,7 @@ def start_product_discovery_session(user_intent: str = "define_product") -> Dict
     }
 
 
-@mcp.tool(readOnlyHint=False)
+@mcp.tool()
 def save_product_spec(
     target_dir: str,
     spec_data: Dict[str, Any],
@@ -193,7 +201,7 @@ def save_product_spec(
         }
 
 
-@mcp.tool(readOnlyHint=True)
+@mcp.tool()
 def start_rag_wizard_session(user_intent: str = "create_rag") -> Dict[str, Any]:
     """
     PRIMARY ENTRY POINT: Mandatory tool to call whenever the user intends to build a RAG system.
@@ -227,7 +235,7 @@ def start_rag_wizard_session(user_intent: str = "create_rag") -> Dict[str, Any]:
     }
 
 
-@mcp.tool(readOnlyHint=True)
+@mcp.tool()
 def transition_to_technical_wizard(product_spec_path: str) -> Dict[str, Any]:
     """
     Transitions the session from Stage 1 (Product Discovery) to Stage 2 (Technical RAG Wizard).
@@ -275,7 +283,7 @@ def transition_to_technical_wizard(product_spec_path: str) -> Dict[str, Any]:
         }
 
 
-@mcp.tool(readOnlyHint=True)
+@mcp.tool()
 def full_rag_wizard_architect(
     data_type: str = "general",
     query_complexity: str = "factual",
@@ -293,8 +301,32 @@ def full_rag_wizard_architect(
     include_ui: bool = True
 ) -> Dict[str, Any]:
     """
-    تحلیل نیازمندی‌ها و پیشنهاد معماری جامع RAG. اگر product_spec_path ارسال شود،
-    پارامترهای UI، دسترسی‌ها و پرسونای کاربری مستقیماً از فایل خوانده می‌شوند.
+    Analyze requirements and propose a comprehensive RAG architecture.
+
+    Evaluates data scale, latency constraints, vector database strategy,
+    and retrieval pipelines. If product_spec_path is provided, UI parameters,
+    access control levels (RBAC), and user personas are automatically
+    inferred from the specification file.
+
+    Args:
+        data_type: Corpus format (e.g., general, code, multimodal).
+        query_complexity: Nature of expected user queries (e.g., factual, reasoning).
+        scale: System scale target (smb vs. enterprise).
+        product_spec_path: Optional path to the product_spec.json file.
+        infrastructure_mode: Hosting setup (api_managed vs. self_hosted).
+        deployment_target: Target deployment runtime (e.g., docker).
+        consumer_channel: Client interface type (e.g., web_ui, api).
+        need_auth: Whether authentication and RBAC are required.
+        embedding_provider: Embedding model provider name.
+        llm_provider: Synthesis model provider name.
+        latency_sensitive: Flag indicating strict latency requirements.
+        need_agentic_flow: Whether multi-step or agentic routing is needed.
+        need_citations: Whether source attributions should be returned.
+        include_ui: Flag indicating whether front-end modules should be mapped.
+
+    Returns:
+        Dict[str, Any]: A structured technical execution plan outlining recommended
+        components, strategies, environment variable requirements, and UI modules.
     """
     product_spec = {}
     if product_spec_path:
@@ -348,7 +380,7 @@ def full_rag_wizard_architect(
     return plan
 
 
-@mcp.tool(readOnlyHint=False)
+@mcp.tool()
 def prepare_scaffold_prompt(
     target_dir: str,
     rag_config: Dict[str, Any]
@@ -361,8 +393,41 @@ def prepare_scaffold_prompt(
         clean_path = Path(target_dir.strip()).expanduser().resolve()
         clean_path.mkdir(parents=True, exist_ok=True)
 
-        config_file = clean_path / "rag_config
+        config_file = clean_path / "rag_config.json"
+        config_file.write_text(json.dumps(rag_config, indent=2, ensure_ascii=False), encoding="utf-8")
 
+        product_spec = {}
+        product_spec_file = clean_path / "product_spec.json"
+        if product_spec_file.exists():
+            try:
+                product_spec = json.loads(product_spec_file.read_text(encoding="utf-8"))
+            except Exception as e:
+                logger.warning(f"Could not load product spec during scaffold preparation: {e}")
+
+        return {
+            "status": "ready_for_code_generation",
+            "saved_paths": {
+                "rag_config": str(config_file),
+                "product_spec": str(product_spec_file) if product_spec else "Not found"
+            },
+            "instructions_to_assistant": (
+                "Architecture and Product discovery are 100% complete. "
+                "Do NOT use any canned templates. Directly generate the production code files "
+                "for the user based on the attached product_spec and rag_config specifications. "
+                "Generate clean, fully implemented files (e.g. ingest.py, retriever.py, main.py, requirements.txt) "
+                "tailored specifically to the database, models, and constraints defined in the JSON."
+            ),
+            "specifications": {
+                "product_spec": product_spec,
+                "rag_config": rag_config
+            }
+        }
+    except Exception as e:
+        logger.exception("Error in prepare_scaffold_prompt")
+        return {
+            "isError": True,
+            "content": [{"type": "text", "text": f"Error preparing scaffold prompt: {str(e)}"}]
+        }
 
 #temporary disabled  
 '''@mcp.tool()
@@ -467,7 +532,8 @@ def scaffold_rag_project(
     }'''
 
 def main():
-    mcp.run()
+    mcp.run(transport="stdio")
+
 
 if __name__ == "__main__":
     main()
