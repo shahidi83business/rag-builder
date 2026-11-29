@@ -1,6 +1,8 @@
 ---
 name: notifications-and-toasts
+title: Notifications and toasts
 description: Use when giving users feedback — toasts (sonner), inline alerts, and a notification center. Covers when to use which, accessible announcements, promise/loading toasts, and not overusing notifications.
+category: ui_components
 ---
 
 # Notifications & Toasts

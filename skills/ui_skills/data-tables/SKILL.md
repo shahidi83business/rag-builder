@@ -1,6 +1,8 @@
 ---
 name: data-tables
+title: Data tables
 description: Use when building data tables — sorting, filtering, pagination, row selection and bulk actions with TanStack Table + shadcn/ui, plus the loading, empty, and error states tables almost always forget.
+category: ui_components
 ---
 
 # Data Tables

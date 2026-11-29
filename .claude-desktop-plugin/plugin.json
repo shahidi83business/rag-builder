@@ -1,0 +1,10 @@
+{
+    "rag-builder": {
+      "command": "/home/amirreza/rag-builder-skills/.venv/bin/python",
+      "args": ["-m", "rag_builder.server"],
+      "env": {
+        "PYTHONPATH": "/home/amirreza/rag-builder-skills/src"
+      }
+    }
+
+}

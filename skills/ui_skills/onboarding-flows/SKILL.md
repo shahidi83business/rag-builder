@@ -1,6 +1,9 @@
 ---
 name: onboarding-flows
+title: Onboarding flows
 description: Use when building onboarding — multi-step wizards, setup checklists, progressive disclosure, and first-run empty states. Covers step state, progress indication, skip/resume, and getting users to first value fast.
+category: ui_components
+
 ---
 
 # Onboarding Flows

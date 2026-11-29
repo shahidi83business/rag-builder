@@ -1,6 +1,8 @@
 ---
 name: dashboard-layout
+title: Dashboard layout
 description: Use when building a dashboard or overview page — stat/KPI cards, chart placement, responsive grids, and a scannable hierarchy. Covers metric cards with deltas, where charts go, and loading/empty states for data.
+category: ui_components
 ---
 
 # Dashboard Layout

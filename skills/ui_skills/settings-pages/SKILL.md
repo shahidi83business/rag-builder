@@ -1,6 +1,8 @@
 ---
 name: settings-pages
+title: Settings page
 description: Use when building settings — account, profile, team/members, workspace, and a danger zone. Covers sectioned layouts, sidebar/tab navigation, autosave vs explicit save, and safe destructive actions.
+category: ui_components
 ---
 
 # Settings Pages

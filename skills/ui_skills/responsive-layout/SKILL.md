@@ -1,6 +1,8 @@
 ---
 name: responsive-layout
+title: Responsive layout
 description: Use when building the app shell or any responsive screen — sidebar + topbar layouts, Tailwind breakpoints, container queries, and fluid grids that hold up from mobile to ultrawide.
+category: ui_components
 ---
 
 # Responsive Layout

@@ -1,6 +1,8 @@
 ---
 name: design-tokens-theming
+title: Design tokens theming
 description: Use when setting up a design system — color, typography, and spacing scales as CSS variables, the shadcn/ui theme, and dark mode. Covers semantic tokens, Tailwind wiring, and consistent theming across components.
+category: ui_components
 ---
 
 # Design Tokens & Theming

@@ -1,5 +1,6 @@
 ---
 name: end-to-end-rag-wizard-builder
+title: Rag builder wizard
 description: Comprehensive conversational wizard guiding engineers through designing, architecting, validating, and scaffolding end-to-end production RAG pipelines, complete with backend microservices, deployment orchestration, and modern UI components.
 category: rag-builder
 tags:

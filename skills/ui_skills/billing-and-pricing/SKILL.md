@@ -1,6 +1,8 @@
 ---
 name: billing-and-pricing
+title: Billing and pricing
 description: Use when building pricing tables, plan cards, paywalls, and upgrade prompts. Covers monthly/annual toggles, highlighting the recommended plan, usage limits, feature gating UI, and clear upgrade CTAs.
+category: ui_components
 ---
 
 # Billing & Pricing

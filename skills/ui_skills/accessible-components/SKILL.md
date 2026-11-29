@@ -1,6 +1,8 @@
 ---
 name: accessible-components
+title: Accessible components
 description: Use when building or reviewing interactive UI that must meet WCAG 2.2 AA — focus management, ARIA roles and states, keyboard navigation, labels, and visible focus. Covers the accessibility mistakes agents make most.
+category: ui_components
 ---
 
 # Accessible Components

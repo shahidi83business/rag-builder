@@ -1,6 +1,8 @@
 ---
 name: component-architecture
+title: Component architecture
 description: Use when structuring React components in a SaaS app — composing shadcn/ui, cva variants, compound components, controlled vs uncontrolled state, and knowing when to abstract versus inline.
+category: ui_components
 ---
 
 # Component Architecture

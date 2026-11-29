@@ -1,6 +1,8 @@
 ---
 name: modals-and-dialogs
+title: Modals and dialogs
 description: Use when building modals, sheets, drawers, or confirmation flows — choosing Dialog vs Sheet vs Drawer vs AlertDialog, focus trapping, destructive-action confirms, and forms inside overlays without losing data.
+category: ui_components
 ---
 
 # Modals & Dialogs

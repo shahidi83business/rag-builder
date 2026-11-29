@@ -1,6 +1,9 @@
 ---
 name: auth-screens
+title: Auth screens
 description: Use when building authentication UI — login, signup, forgot/reset password, email verification, and OAuth buttons. Covers layout, validation, security-conscious UX (no user enumeration), and loading/error states.
+category: ui_components
+
 ---
 
 # Auth Screens

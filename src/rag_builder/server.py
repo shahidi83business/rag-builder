@@ -3,21 +3,52 @@ End-to-End RAG Wizard Builder - FastMCP Server
 Automated RAG Architecture, Decision Engine, and Full-Stack Scaffolding.
 """
 
+import os
+import sys
 import json
+import logging
 from pathlib import Path
 from typing import Dict, Any, List
 from mcp.server.fastmcp import FastMCP
-from rag_builder.scaffolder.dependencies import get_project_requirements
-from rag_builder.scaffolder.config import build_rag_config, build_env_example
-from rag_builder.scaffolder.ui import get_ui_template
-from rag_builder.scaffolder.templates import generate_app_code
-from rag_builder.scaffolder.docker import get_dockerfile_content
-from rag_builder.scaffolder.archiver import compress_project_to_zip
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+    stream=sys.stderr
+)
+logger = logging.getLogger("rag_builder")
 
 mcp = FastMCP("rag-builder")
 
-ROOT_DIR = Path(__file__).resolve().parents[2]
-SKILLS_DIR = ROOT_DIR / "skills"
+CURRENT_FILE = Path(__file__).resolve()
+ROOT_DIR = CURRENT_FILE.parents[2]
+SKILLS_DIR = Path(os.environ.get("SKILLS_DIR", ROOT_DIR / "skills")).resolve()
+
+if not SKILLS_DIR.exists():
+    fallback = Path.cwd() / "skills"
+    if fallback.exists():
+        SKILLS_DIR = fallback
+
+
+def resolve_skill_file(subpaths: List[Path]) -> Path:
+    """پیدا کردن فایل اسکیل در مسیرهای محتمل."""
+    for p in subpaths:
+        if p.exists():
+            return p
+    return subpaths[0]
+
+
+PRODUCT_SKILL_PATH = resolve_skill_file([
+    SKILLS_DIR / "rag-builder" / "product-requirement-architect" / "SKILL.md",
+    SKILLS_DIR / "rag-builder" / "product-requirements-architect" / "SKILL.md",
+    SKILLS_DIR / "product-requirement-architect" / "SKILL.md",
+    SKILLS_DIR / "product-requirements-architect" / "SKILL.md",
+])
+
+TECHNICAL_SKILL_PATH = resolve_skill_file([
+    SKILLS_DIR / "rag-builder" / "end-to-end-rag-wizard-builder" / "SKILL.md",
+    SKILLS_DIR / "end-to-end-rag-wizard-builder" / "SKILL.md",
+])
 
 RAG_SKILLS_CATALOG: Dict[str, List[str]] = {
     "chunking": [
@@ -76,12 +107,14 @@ RAG_SKILLS_CATALOG: Dict[str, List[str]] = {
     ]
 }
 
-@mcp.tool()
+
+@mcp.tool(readOnlyHint=True)
 def get_all_skills_inventory() -> Dict[str, List[str]]:
     """فهرست ساختاریافته از تمامی مهارت‌های تخصصی موجود در ریپازیتوری."""
     return RAG_SKILLS_CATALOG
 
-@mcp.tool()
+
+@mcp.tool(readOnlyHint=True)
 def read_skill_markdown(skill_slug: str) -> str:
     """خواندن متن کامل فایل مستندات یک مهارت جهت استفاده کلاینت یا ایجنت."""
     matches = list(SKILLS_DIR.rglob(f"{skill_slug}/SKILL.md"))
@@ -90,23 +123,23 @@ def read_skill_markdown(skill_slug: str) -> str:
     return matches[0].read_text(encoding="utf-8")
 
 
-
-PRODUCT_SKILL_PATH = SKILLS_DIR / "rag-builder" / "product-requirements-architect" / "SKILL.md"
-
-@mcp.tool()
+@mcp.tool(readOnlyHint=True)
 def start_product_discovery_session(user_intent: str = "define_product") -> Dict[str, Any]:
     """
     MANDATORY PRODUCT TRIGGER: Call this tool when the user wants to clarify product scope,
     identify buyers vs. end-users, define Jobs-to-be-Done (JTBD), UI aesthetics, or create a product spec.
     """
     if not PRODUCT_SKILL_PATH.exists():
+        logger.error(f"Product skill not found at: {PRODUCT_SKILL_PATH}")
         return {
-            "status": "error",
-            "message": f"Product skill specification not found at {PRODUCT_SKILL_PATH}"
+            "isError": True,
+            "content": [{
+                "type": "text",
+                "text": f"Product skill specification not found. Looked at {PRODUCT_SKILL_PATH}"
+            }]
         }
 
     skill_content = PRODUCT_SKILL_PATH.read_text(encoding="utf-8")
-
     return {
         "status": "product_discovery_initialized",
         "action": "execute_product_interview",
@@ -119,7 +152,7 @@ def start_product_discovery_session(user_intent: str = "define_product") -> Dict
     }
 
 
-@mcp.tool()
+@mcp.tool(readOnlyHint=False)
 def save_product_spec(
     target_dir: str,
     spec_data: Dict[str, Any],
@@ -129,29 +162,38 @@ def save_product_spec(
     """
     Saves product_spec.json and triggers the automatic handoff to the technical RAG wizard.
     """
-    clean_path = Path(target_dir.strip()).expanduser().resolve()
-    clean_path.mkdir(parents=True, exist_ok=True)
+    try:
+        clean_path = Path(target_dir.strip()).expanduser().resolve()
+        clean_path.mkdir(parents=True, exist_ok=True)
 
-    spec_file = clean_path / "product_spec.json"
-    spec_file.write_text(json.dumps(spec_data, indent=2, ensure_ascii=False), encoding="utf-8")
+        spec_file = clean_path / "product_spec.json"
+        spec_file.write_text(json.dumps(spec_data, indent=2, ensure_ascii=False), encoding="utf-8")
 
-    if generate_user_guide and user_guide_content.strip():
-        (clean_path / "USER_GUIDE.md").write_text(user_guide_content.strip(), encoding="utf-8")
+        created_files = [str(spec_file)]
+        if generate_user_guide and user_guide_content.strip():
+            guide_file = clean_path / "USER_GUIDE.md"
+            guide_file.write_text(user_guide_content.strip(), encoding="utf-8")
+            created_files.append(str(guide_file))
 
-    return {
-        "status": "success",
-        "product_spec_path": str(spec_file),
-        "instructions_for_assistant": (
-            f"product_spec.json has been created at '{spec_file}'. "
-            "Now call `transition_to_technical_wizard(product_spec_path='{spec_file}')` "
-            "to begin the technical engineering phase."
-        )
-    }
+        return {
+            "status": "success",
+            "product_spec_path": str(spec_file),
+            "saved_files": created_files,
+            "instructions_for_assistant": (
+                f"product_spec.json has been created at '{spec_file}'. "
+                f"Now call `transition_to_technical_wizard(product_spec_path='{spec_file}')` "
+                "to begin the technical engineering phase."
+            )
+        }
+    except Exception as e:
+        logger.exception("Error saving product spec")
+        return {
+            "isError": True,
+            "content": [{"type": "text", "text": f"Error saving product specification: {str(e)}"}]
+        }
 
-PRODUCT_SKILL_PATH = SKILLS_DIR / "product-requirements-architect" / "SKILL.md"
-TECHNICAL_SKILL_PATH = SKILLS_DIR / "end-to-end-rag-wizard-builder" / "SKILL.md"
-print(PRODUCT_SKILL_PATH)
-@mcp.tool()
+
+@mcp.tool(readOnlyHint=True)
 def start_rag_wizard_session(user_intent: str = "create_rag") -> Dict[str, Any]:
     """
     PRIMARY ENTRY POINT: Mandatory tool to call whenever the user intends to build a RAG system.
@@ -160,13 +202,16 @@ def start_rag_wizard_session(user_intent: str = "create_rag") -> Dict[str, Any]:
       Stage 2: Technical Architecture & Scaffolding.
     """
     if not PRODUCT_SKILL_PATH.exists():
+        logger.error(f"Product skill not found at: {PRODUCT_SKILL_PATH}")
         return {
-            "status": "error",
-            "message": f"Product skill not found at {PRODUCT_SKILL_PATH}"
+            "isError": True,
+            "content": [{
+                "type": "text",
+                "text": f"Product skill not found at {PRODUCT_SKILL_PATH}. Please check the skills directory."
+            }]
         }
 
     product_instructions = PRODUCT_SKILL_PATH.read_text(encoding="utf-8")
-
     return {
         "status": "pipeline_started",
         "current_stage": "stage_1_product_discovery",
@@ -182,41 +227,60 @@ def start_rag_wizard_session(user_intent: str = "create_rag") -> Dict[str, Any]:
     }
 
 
-
-@mcp.tool()
+@mcp.tool(readOnlyHint=True)
 def transition_to_technical_wizard(product_spec_path: str) -> Dict[str, Any]:
     """
     Transitions the session from Stage 1 (Product Discovery) to Stage 2 (Technical RAG Wizard).
     Loads the technical engineering guidelines and injects the product specifications.
     """
-    spec_path = Path(product_spec_path).expanduser().resolve()
-    if not spec_path.exists():
+    try:
+        spec_path = Path(product_spec_path.strip()).expanduser().resolve()
+        if not spec_path.exists():
+            return {
+                "isError": True,
+                "content": [{
+                    "type": "text",
+                    "text": f"product_spec.json not found at {spec_path}. Please complete Stage 1 first."
+                }]
+            }
+
+        if not TECHNICAL_SKILL_PATH.exists():
+            return {
+                "isError": True,
+                "content": [{
+                    "type": "text",
+                    "text": f"Technical wizard skill not found at {TECHNICAL_SKILL_PATH}."
+                }]
+            }
+
+        spec_data = json.loads(spec_path.read_text(encoding="utf-8"))
+        tech_instructions = TECHNICAL_SKILL_PATH.read_text(encoding="utf-8")
+
         return {
-            "status": "error",
-            "message": f"product_spec.json not found at {spec_path}. Please complete Stage 1 first."
+            "status": "transitioned_to_technical_wizard",
+            "current_stage": "stage_2_technical_architecture",
+            "product_spec": spec_data,
+            "instructions_to_assistant": (
+                "Stage 1 is complete! Now adopt the Lead RAG Technical Architect persona. "
+                "Use the provided product_spec to inform your engineering choices. "
+                "Proceed with Phase 1 of the technical interview (Corpus data types, chunking, retrieval)."
+            ),
+            "stage_2_guidelines": tech_instructions
+        }
+    except Exception as e:
+        logger.exception("Error in transition_to_technical_wizard")
+        return {
+            "isError": True,
+            "content": [{"type": "text", "text": f"Transition error: {str(e)}"}]
         }
 
-    spec_data = json.loads(spec_path.read_text(encoding="utf-8"))
-    tech_instructions = TECHNICAL_SKILL_PATH.read_text(encoding="utf-8")
 
-    return {
-        "status": "transitioned_to_technical_wizard",
-        "current_stage": "stage_2_technical_architecture",
-        "product_spec": spec_data,
-        "instructions_to_assistant": (
-            "Stage 1 is complete! Now adopt the Lead RAG Technical Architect persona. "
-            "Use the provided product_spec to inform your engineering choices. "
-            "Proceed with Phase 1 of the technical interview (Corpus data types, chunking, retrieval)."
-        ),
-        "stage_2_guidelines": tech_instructions
-    }
-
-@mcp.tool()
+@mcp.tool(readOnlyHint=True)
 def full_rag_wizard_architect(
     data_type: str = "general",
     query_complexity: str = "factual",
     scale: str = "smb",
-    product_spec_path: str = "",               # مسیر فایل پروداکت اسپک در صورت وجود
+    product_spec_path: str = "",
     infrastructure_mode: str = "api_managed",
     deployment_target: str = "docker",
     consumer_channel: str = "web_ui",
@@ -234,16 +298,15 @@ def full_rag_wizard_architect(
     """
     product_spec = {}
     if product_spec_path:
-        p_path = Path(product_spec_path).expanduser().resolve()
+        p_path = Path(product_spec_path.strip()).expanduser().resolve()
         if p_path.exists():
             try:
                 product_spec = json.loads(p_path.read_text(encoding="utf-8"))
-                # استخراج خودکار متغیرها از اسپک پروداکت
                 func_specs = product_spec.get("functional_specs", {})
                 if "Role-based (RBAC)" in func_specs.get("access_levels", []):
                     need_auth = True
-            except Exception:
-                pass
+            except Exception as e:
+                logger.warning(f"Could not parse product_spec at {p_path}: {e}")
 
     plan: Dict[str, Any] = {
         "infrastructure_mode": infrastructure_mode,
@@ -285,8 +348,7 @@ def full_rag_wizard_architect(
     return plan
 
 
-
-@mcp.tool()
+@mcp.tool(readOnlyHint=False)
 def prepare_scaffold_prompt(
     target_dir: str,
     rag_config: Dict[str, Any]
@@ -295,45 +357,18 @@ def prepare_scaffold_prompt(
     Finalizes the discovery and technical phases by saving rag_config.json 
     and returning a high-context prompt for the AI assistant (Claude) to write the actual code.
     """
-    clean_path = Path(target_dir.strip()).expanduser().resolve()
-    clean_path.mkdir(parents=True, exist_ok=True)
+    try:
+        clean_path = Path(target_dir.strip()).expanduser().resolve()
+        clean_path.mkdir(parents=True, exist_ok=True)
 
-    # 1. ذخیره کانفیگ فنی
-    config_file = clean_path / "rag_config.json"
-    config_file.write_text(json.dumps(rag_config, indent=2, ensure_ascii=False), encoding="utf-8")
+        config_file = clean_path / "rag_config
 
-    # 2. خواندن product_spec.json اگر در همان دایرکتوری باشد
-    product_spec = {}
-    product_spec_file = clean_path / "product_spec.json"
-    if product_spec_file.exists():
-        try:
-            product_spec = json.loads(product_spec_file.read_text(encoding="utf-8"))
-        except Exception:
-            pass
 
-    return {
-        "status": "ready_for_code_generation",
-        "saved_paths": {
-            "rag_config": str(config_file),
-            "product_spec": str(product_spec_file) if product_spec else "Not found"
-        },
-        "instructions_to_assistant": (
-            "Architecture and Product discovery are 100% complete. "
-            "Do NOT use any canned templates. Directly generate the production code files "
-            "for the user based on the attached product_spec and rag_config specifications. "
-            "Generate clean, fully implemented files (e.g. ingest.py, retriever.py, main.py, requirements.txt) "
-            "tailored specifically to the database, models, and constraints defined in the JSON."
-        ),
-        "specifications": {
-            "product_spec": product_spec,
-            "rag_config": rag_config
-        }
-    }
-    
+#temporary disabled  
 '''@mcp.tool()
 def scaffold_rag_project(
     project_name: str,
-    target_dir: str,                           # پارامتر اجباری: مسیر دقیق خواسته شده از کاربر
+    target_dir: str,                          
     chunking_strategy: str,
     vector_db: str,
     retrieval_strategy: str,
@@ -358,10 +393,8 @@ def scaffold_rag_project(
             "message": "target_dir is required. Please ask the user where they want to save the project first."
         }
 
-    # حل مسیر نسبی/خانگی
     base_path = Path(clean_path_str).expanduser().resolve()
     
-    # اگر مسیر وارد شده به .zip ختم می‌شد یا یک پوشه بود:
     clean_name = project_name.strip().replace(" ", "_").lower()
     if base_path.suffix == ".zip":
         target = base_path.parent / base_path.stem
@@ -378,7 +411,6 @@ def scaffold_rag_project(
     if use_reranker:
         reranker_label = "cohere-rerank-v3-api" if is_api else "bge-reranker-v2-m3"
 
-    # تولید فایل‌ها با ماژول‌های scaffolder
     reqs = get_project_requirements(infrastructure_mode, vector_db, embedding_provider, llm_provider, use_reranker)
     (target / "requirements.txt").write_text("\n".join(reqs), encoding="utf-8")
 
@@ -407,7 +439,6 @@ def scaffold_rag_project(
 
     if create_zip:
         zip_file = compress_project_to_zip(target, clean_source=clean_temp_dir)
-        # اگر نام یا مسیر فایل زیپ با ورودی کاربر متفاوت بود، منتقل می‌کنیم
         if zip_file != zip_dest:
             zip_file.rename(zip_dest)
             zip_file = zip_dest
@@ -434,6 +465,7 @@ def scaffold_rag_project(
         "project_dir": str(target),
         "instructions_for_assistant": f"Project scaffolding completed at '{target}'."
     }'''
+
 def main():
     mcp.run()
 

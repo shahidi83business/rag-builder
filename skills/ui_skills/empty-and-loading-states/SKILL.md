@@ -1,6 +1,8 @@
 ---
 name: empty-and-loading-states
+title: Empty and loading states
 description: Use when handling the non-happy UI states — skeleton loaders, empty states with a clear CTA, error states with retry, and optimistic updates. Covers the states agents forget that make an app feel broken or polished.
+category: ui_components
 ---
 
 # Empty & Loading States

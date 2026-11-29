@@ -1,6 +1,8 @@
 ---
 name: forms-and-validation
+title: Forms and validation
 description: Use when building forms with react-hook-form + zod and shadcn/ui Form — schema validation, inline errors, accessible fields, async submit with loading and server errors, and avoiding uncontrolled-input bugs.
+category: ui_components
 ---
 
 # Forms & Validation

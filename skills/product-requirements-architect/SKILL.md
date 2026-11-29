@@ -1,5 +1,6 @@
 ---
 name: product-requirement-architect
+title: Product requirements architect
 description: Upstream product discovery and specification skill for RAG applications. Identifies buyers vs. end-users, maps daily workflows and JTBD, captures UI appearance, linguistic localization, documentation deliverables, and compiles structured product_spec.json artifacts.
 category: rag-builder
 tags:

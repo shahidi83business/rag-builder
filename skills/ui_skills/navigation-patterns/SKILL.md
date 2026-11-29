@@ -1,6 +1,8 @@
 ---
 name: navigation-patterns
+title: Navigation patterns
 description: Use when building app navigation — sidebar nav with active states, a command palette (cmdk), tabs, and breadcrumbs. Covers accessible markup, active-route detection, and keyboard-first navigation.
+category: ui_components
 ---
 
 # Navigation Patterns
