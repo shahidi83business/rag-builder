@@ -167,6 +167,20 @@ This repository functions as an actionable decision tree. Agents inspect the met
 
 ---
 
+
+## Tools
+
+This MCP server exposes 8 specialized tools:
+
+1. `start_rag_wizard_session`: Interactive step-by-step RAG architecture discovery.
+2. `start_product_discovery_session`: Product requirements and persona mapping.
+3. `save_product_spec`: **(Writes to disk)** Saves product requirements to `product_spec.json`.
+4. `transition_to_technical_wizard`: Reads `product_spec.json` and passes parameters to engineering design.
+5. `full_rag_wizard_architect`: Technical pipeline evaluator (Vector DB, chunking, retrieval).
+6. `prepare_scaffold_prompt`: **(Writes to disk)** Writes technical setup to `rag_config.json` and outputs code scaffolding prompt.
+7. `get_all_skills_inventory`: Returns full catalog of skills available in the repo.
+8. `read_skill_markdown`: Fetches raw markdown documentation for specific skills.
+
 ## Repository Validation Scripts
 
 Verify the consistency of frontmatter, headers, and catalog links:
